@@ -123,7 +123,6 @@
 
         .filter-group { border-bottom: 1px solid var(--border-color); padding: 10px 0; }
         .filter-group:last-child { border-bottom: none; padding-bottom: 0; }
-        
         .filter-group .filter-header { padding: 5px 0; }
 
         .checkbox-group {
@@ -256,7 +255,7 @@
         .saved-filters-window { display: flex; flex-direction: column; }
 
         .saved-filter-btn {
-            display: flex; /* Changed to flex for X alignment */
+            display: flex; 
             justify-content: space-between;
             align-items: center;
             width: 100%;
@@ -280,7 +279,7 @@
             font-size: 16px;
             font-weight: bold;
             padding: 0 4px;
-            display: none; /* Hidden unless active */
+            display: none; 
             border-radius: 3px;
             line-height: 1;
         }
@@ -583,7 +582,15 @@
         searchBar.addEventListener('input', handleInputChange);
         clearBtn.addEventListener('click', clearSearch);
         
-        ['level-filters', 'slot-filters', 'cosmetic-filters', 'consumable-filters'].forEach(id => {
+        // FIX: Separate listener for level checkboxes to clear min/max fields
+        document.getElementById('level-filters').addEventListener('change', () => {
+            minLevelInput.value = ''; // Reset to default
+            maxLevelInput.value = ''; // Reset to default
+            handleInputChange();
+        });
+
+        // Standard listeners for other checkboxes
+        ['slot-filters', 'cosmetic-filters', 'consumable-filters'].forEach(id => {
             document.getElementById(id).addEventListener('change', handleInputChange);
         });
 
@@ -606,19 +613,20 @@
 
         saveFilterBtn.addEventListener('click', saveCurrentCriteria);
 
-        // Event Delegation for Saved Filters (Handles both Applying and Deleting)
+        // FIX: Event Delegation using .closest() so clicking text works
         savedFilterBtnsContainer.addEventListener('click', (e) => {
-            // 1. Check if the user clicked the X button
+            // Check if delete X was clicked
             if (e.target.classList.contains('delete-filter-x')) {
-                e.stopPropagation(); // Prevent triggering the button click
+                e.stopPropagation(); 
                 const btn = e.target.closest('.saved-filter-btn');
                 if (btn) deleteFilter(btn.dataset.filter);
                 return;
             }
 
-            // 2. Otherwise, apply the clicked filter
-            if (e.target.classList.contains('saved-filter-btn')) {
-                applyFilter(e.target.dataset.filter);
+            // Catch clicks on the button OR the text inside the button
+            const clickedBtn = e.target.closest('.saved-filter-btn');
+            if (clickedBtn) {
+                applyFilter(clickedBtn.dataset.filter);
             }
         });
     }
@@ -719,7 +727,6 @@
             let xBtn = btn.querySelector('.delete-filter-x');
             
             if (filterName === name && name !== 'main') {
-                // If active and not Main, ensure X exists and is visible
                 if (!xBtn) {
                     xBtn = document.createElement('span');
                     xBtn.className = 'delete-filter-x';
@@ -728,7 +735,6 @@
                 }
                 xBtn.style.display = 'inline';
             } else {
-                // If not active, hide X if it exists
                 if (xBtn) xBtn.style.display = 'none';
             }
         });
@@ -738,14 +744,9 @@
 
     // --- DELETE FILTER LOGIC ---
     function deleteFilter(name) {
-        // 1. Remove from memory
         delete savedFilters[name];
-
-        // 2. Remove button from DOM
         const btnToRemove = document.querySelector(`.saved-filter-btn[data-filter="${name}"]`);
         if (btnToRemove) btnToRemove.remove();
-
-        // 3. Fallback to Main
         applyFilter('main');
     }
 
@@ -816,16 +817,13 @@
         const btn = document.createElement('button');
         btn.className = 'saved-filter-btn';
         btn.dataset.filter = name;
-        
-        // Create a span for the name to keep it separate from the X
-        const nameSpan = document.createElement('span');
-        nameSpan.innerText = name;
-        btn.appendChild(nameSpan);
+        // FIX: Just use innerText directly so the whole button is clickable naturally
+        btn.innerText = name; 
         
         savedFilterBtnsContainer.appendChild(btn);
         
         saveFilterNameInput.value = '';
-        applyFilter(name); // Switch to new filter (this also adds the X)
+        applyFilter(name);
     }
 
     // Start the app
