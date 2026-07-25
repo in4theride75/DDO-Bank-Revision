@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bank Inventory</title>
+    <style>
+        :root {
+            --bg-color: #1e1e24;
+            --panel-bg: #2a2a35;
+            --input-bg: #16161d;
+            --text-main: #e0e0e0;
+            --text-muted: #8a8a9a;
+            --accent: #4a90e2;
+            --border-color: #3d3d50;
+            --hover-bg: #35354a;
+            --danger-color: #ff6b6b;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        header {
+            text-align: center;
+            font-size: 32px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            color: var(--accent);
+            margin-bottom: 20px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .capacity span { color: var(--accent); }
+
+        .search-container { position: relative; margin-bottom: 20px; }
+
+        .search-container input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px 40px 10px 15px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-size: 16px;
+            border-radius: 4px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-container input:focus { border-color: var(--accent); }
+
+        .clear-btn {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 20px;
+            cursor: pointer;
+            font-weight: bold;
+            display: none;
+        }
+
+        .clear-btn.visible { display: block; }
+
+        /* Advanced Filtering Wrapper */
+        .advanced-filtering-wrapper {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            padding: 12px 15px;
+        }
+
+        .filter-header h3 {
+            margin: 0;
+            font-size: 14px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .chevron {
+            font-size: 12px;
+            color: var(--text-muted);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .filter-content { display: none; padding: 0 15px 15px 15px; }
+
+        .filters-inner-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .filter-group { border-bottom: 1px solid var(--border-color); padding: 10px 0; }
+        .filter-group:last-child { border-bottom: none; padding-bottom: 0; }
+        
+        .filter-group .filter-header { padding: 5px 0; }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            margin-right: 5px;
+            accent-color: var(--accent);
+        }
+
+        .btn-group { display: flex; gap: 10px; }
+
+        .small-btn {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 4px 10px;
+            font-size: 11px;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .small-btn:hover { color: var(--text-main); border-color: var(--accent); }
+
+        /* Controls Row */
+        .controls-row {
+            display: grid;
+            grid-template-columns: auto 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+            align-items: center;
+        }
+
+        .advanced-filters {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            background-color: var(--panel-bg);
+            padding: 10px 15px;
+            border-radius: 4px;
+            border: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        .advanced-filters label { font-size: 14px; color: var(--text-muted); }
+
+        .advanced-filters input {
+            width: 60px;
+            padding: 5px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .category-section select, .sort-section select {
+            width: 100%;
+            padding: 10px;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            display: grid;
+            grid-template-columns: 3fr 1fr;
+            gap: 20px;
+        }
+
+        .window {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 15px;
+            box-sizing: border-box;
+        }
+
+        .window-title {
+            font-weight: bold;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 14px;
+        }
+
+        .item-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+            max-height: 500px; 
+            overflow-y: auto;
+        }
+
+        .item-card {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .item-name {
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 5px;
+            word-wrap: break-word;
+        }
+
+        .item-details { font-size: 12px; color: var(--text-muted); }
+
+        .saved-filters-window { display: flex; flex-direction: column; }
+
+        .saved-filter-btn {
+            display: flex; /* Changed to flex for X alignment */
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 5px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            text-align: left;
+            border-radius: 3px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .saved-filter-btn:hover { background-color: var(--hover-bg); border-color: var(--accent); }
+        .saved-filter-btn.active { border-color: var(--accent); color: var(--accent); font-weight: bold; }
+
+        /* Delete X Button Styling */
+        .delete-filter-x {
+            color: var(--text-muted);
+            font-size: 16px;
+            font-weight: bold;
+            padding: 0 4px;
+            display: none; /* Hidden unless active */
+            border-radius: 3px;
+            line-height: 1;
+        }
+
+        .delete-filter-x:hover {
+            color: var(--danger-color);
+            background-color: rgba(255, 107, 107, 0.1);
+        }
+
+        .save-controls {
+            margin-top: auto;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .save-input {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            border-radius: 3px;
+            outline: none;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 8px;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .save-btn:hover { background-color: #3a7bc8; }
+
+        .no-items {
+            color: var(--text-muted);
+            font-style: italic;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>Bank</header>
+
+    <div class="top-row">
+        <div class="storage">Storage</div>
+        <div class="capacity">Capacity: <span id="capacity-count">0</span> of 200</div>
+    </div>
+
+    <div class="search-container">
+        <input type="text" id="search-bar" placeholder="Search bank by name...">
+        <button class="clear-btn" id="clear-search">X</button>
+    </div>
+
+    <!-- Advanced Filtering Accordion -->
+    <div class="advanced-filtering-wrapper">
+        <div class="filter-header" onclick="toggleFilter('advanced-content', 'advanced-chevron')">
+            <h3>Advanced Filtering</h3>
+            <div class="chevron" id="advanced-chevron">▶</div>
+        </div>
+        <div class="filter-content" id="advanced-content">
+            <div class="filters-inner-grid">
+                <!-- Levels -->
+                <div class="filter-group">
+                    <div class="filter-header" onclick="toggleFilter('levels-content', 'levels-chevron')">
+                        <h3>Levels</h3>
+                        <div class="chevron" id="levels-chevron">▶</div>
+                    </div>
+                    <div class="filter-content" id="levels-content">
+                        <div class="checkbox-group" id="level-filters">
+                            <label><input type="checkbox" value="1-5"> 1-5</label>
+                            <label><input type="checkbox" value="6-10"> 6-10</label>
+                            <label><input type="checkbox" value="11-15"> 11-15</label>
+                            <label><input type="checkbox" value="16-20"> 16-20</label>
+                            <label><input type="checkbox" value="21-25"> 21-25</label>
+                            <label><input type="checkbox" value="26-30"> 26-30</label>
+                            <label><input type="checkbox" value="31-35"> 31-35</label>
+                            <label><input type="checkbox" value="36-40"> 36-40</label>
+                        </div>
+                        <div class="btn-group">
+                            <button class="small-btn" onclick="addAll('level-filters')">Add All</button>
+                            <button class="small-btn" onclick="removeAll('level-filters')">Remove All</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Slots -->
+                <div class="filter-group">
+                    <div class="filter-header" onclick="toggleFilter('slots-content', 'slots-chevron')">
+                        <h3>Slots</h3>
+                        <div class="chevron" id="slots-chevron">▶</div>
+                    </div>
+                    <div class="filter-content" id="slots-content">
+                        <div class="checkbox-group" id="slot-filters">
+                            <label><input type="checkbox" value="weapon"> Weapon</label>
+                            <label><input type="checkbox" value="shield"> Shield</label>
+                            <label><input type="checkbox" value="runearm"> Runearm</label>
+                            <label><input type="checkbox" value="armor"> Armor</label>
+                            <label><input type="checkbox" value="eyes"> Eyes</label>
+                            <label><input type="checkbox" value="head"> Head</label>
+                            <label><input type="checkbox" value="neck"> Neck</label>
+                            <label><input type="checkbox" value="trinket"> Trinket</label>
+                            <label><input type="checkbox" value="cloak"> Cloak</label>
+                            <label><input type="checkbox" value="waist"> Waist</label>
+                            <label><input type="checkbox" value="rings"> Rings</label>
+                            <label><input type="checkbox" value="hands"> Hands</label>
+                            <label><input type="checkbox" value="feet"> Feet</label>
+                            <label><input type="checkbox" value="wrists"> Wrists</label>
+                            <label><input type="checkbox" value="quiver"> Quiver</label>
+                            <label><input type="checkbox" value="uncategorized"> Uncategorized</label>
+                        </div>
+                        <div class="btn-group">
+                            <button class="small-btn" onclick="addAll('slot-filters')">Add All</button>
+                            <button class="small-btn" onclick="removeAll('slot-filters')">Remove All</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cosmetics -->
+                <div class="filter-group">
+                    <div class="filter-header" onclick="toggleFilter('cosmetics-content', 'cosmetics-chevron')">
+                        <h3>Cosmetics</h3>
+                        <div class="chevron" id="cosmetics-chevron">▶</div>
+                    </div>
+                    <div class="filter-content" id="cosmetics-content">
+                        <div class="checkbox-group" id="cosmetic-filters">
+                            <label><input type="checkbox" value="cosmetic weapon"> Cosmetic Weapon</label>
+                            <label><input type="checkbox" value="cosmetic armor"> Cosmetic Armor</label>
+                            <label><input type="checkbox" value="cosmetic headwear"> Cosmetic Headwear</label>
+                            <label><input type="checkbox" value="cosmetic cloak"> Cosmetic Cloak</label>
+                        </div>
+                        <div class="btn-group">
+                            <button class="small-btn" onclick="addAll('cosmetic-filters')">Add All</button>
+                            <button class="small-btn" onclick="removeAll('cosmetic-filters')">Remove All</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Consumables -->
+                <div class="filter-group">
+                    <div class="filter-header" onclick="toggleFilter('consumables-content', 'consumables-chevron')">
+                        <h3>Consumables</h3>
+                        <div class="chevron" id="consumables-chevron">▶</div>
+                    </div>
+                    <div class="filter-content" id="consumables-content">
+                        <div class="checkbox-group" id="consumable-filters">
+                            <label><input type="checkbox" value="potions"> Potions</label>
+                            <label><input type="checkbox" value="wands"> Wands</label>
+                            <label><input type="checkbox" value="scrolls"> Scrolls</label>
+                            <label><input type="checkbox" value="components"> Components</label>
+                            <label><input type="checkbox" value="ammunition"> Ammunition</label>
+                        </div>
+                        <div class="btn-group">
+                            <button class="small-btn" onclick="addAll('consumable-filters')">Add All</button>
+                            <button class="small-btn" onclick="removeAll('consumable-filters')">Remove All</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Controls Row -->
+    <div class="controls-row">
+        <div class="advanced-filters">
+            <label>Min Lvl:</label>
+            <input type="number" id="min-level" min="1" max="40" placeholder="1">
+            <label>Max Lvl:</label>
+            <input type="number" id="max-level" min="1" max="40" placeholder="40">
+        </div>
+        
+        <div class="category-section">
+            <select id="category-dropdown">
+                <option value="">Category Filter...</option>
+                <optgroup label="--- Slots ---">
+                    <option value="weapon">Weapon</option>
+                    <option value="shield">Shield</option>
+                    <option value="runearm">Runearm</option>
+                    <option value="armor">Armor</option>
+                    <option value="eyes">Eyes</option>
+                    <option value="head">Head</option>
+                    <option value="neck">Neck</option>
+                    <option value="trinket">Trinket</option>
+                    <option value="cloak">Cloak</option>
+                    <option value="waist">Waist</option>
+                    <option value="rings">Rings</option>
+                    <option value="hands">Hands</option>
+                    <option value="feet">Feet</option>
+                    <option value="wrists">Wrists</option>
+                    <option value="quiver">Quiver</option>
+                    <option value="uncategorized">Uncategorized</option>
+                </optgroup>
+                <optgroup label="--- Cosmetics ---">
+                    <option value="cosmetic weapon">Cosmetic Weapon</option>
+                    <option value="cosmetic armor">Cosmetic Armor</option>
+                    <option value="cosmetic headwear">Cosmetic Headwear</option>
+                    <option value="cosmetic cloak">Cosmetic Cloak</option>
+                </optgroup>
+                <optgroup label="--- Consumables ---">
+                    <option value="potions">Potions</option>
+                    <option value="wands">Wands</option>
+                    <option value="scrolls">Scrolls</option>
+                    <option value="components">Components</option>
+                    <option value="ammunition">Ammunition</option>
+                </optgroup>
+            </select>
+        </div>
+
+        <div class="sort-section">
+            <select id="sort-dropdown">
+                <option value="newest">Most recently added</option>
+                <option value="oldest">Oldest first</option>
+                <option value="name-az">Item name A-Z</option>
+                <option value="name-za">Item name Z-A</option>
+                <option value="level-asc">Minimum level 1-40</option>
+                <option value="level-desc">Minimum level 40-1</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="window display-window">
+            <div class="window-title">Inventory Contents</div>
+            <div class="item-grid" id="item-display"></div>
+        </div>
+
+        <div class="window saved-filters-window">
+            <div class="window-title">Saved Filters</div>
+            <div id="saved-filter-buttons">
+                <button class="saved-filter-btn active" data-filter="main">Main</button>
+            </div>
+            <div class="save-controls">
+                <input type="text" class="save-input" id="save-filter-name" placeholder="Filter name...">
+                <button class="save-btn" id="save-filter-btn">Save Current Filter Settings</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- MOCK DATA ---
+    const bankItems = [
+        { id: 1, name: "Sword of Shadows", level: 20, slot: "weapon", dateAdded: Date.now() - 10000 },
+        { id: 2, name: "Heavy Steel Shield", level: 15, slot: "shield", dateAdded: Date.now() - 90000 },
+        { id: 3, name: "Eagle Eye Goggles", level: 8, slot: "eyes", dateAdded: Date.now() - 50000 },
+        { id: 4, name: "Crown of the King", level: 30, slot: "head", dateAdded: Date.now() - 2000 },
+        { id: 5, name: "Health Potion", level: 1, slot: "potions", dateAdded: Date.now() - 120000 },
+        { id: 6, name: "Fireball Scroll", level: 12, slot: "scrolls", dateAdded: Date.now() - 110000 },
+        { id: 7, name: "Mithril Chainmail", level: 25, slot: "armor", dateAdded: Date.now() - 40000 },
+        { id: 8, name: "Amulet of Natural Armor", level: 18, slot: "neck", dateAdded: Date.now() - 80000 },
+        { id: 9, name: "Ruby Ring", level: 5, slot: "rings", dateAdded: Date.now() - 30000 },
+        { id: 10, name: "Cloak of Elvenkind", level: 14, slot: "cloak", dateAdded: Date.now() - 60000 },
+        { id: 11, name: "Iron Gauntlets", level: 4, slot: "hands", dateAdded: Date.now() - 100000 },
+        { id: 12, name: "Boots of Speed", level: 22, slot: "feet", dateAdded: Date.now() - 15000 },
+        { id: 13, name: "Mithral Runearm", level: 28, slot: "runearm", dateAdded: Date.now() - 5000 },
+        { id: 14, name: "Quiver of Plenty", level: 10, slot: "quiver", dateAdded: Date.now() - 70000 },
+        { id: 15, name: "Mysterious Component", level: 35, slot: "components", dateAdded: Date.now() - 1000 },
+        { id: 16, name: "Flaming Cosmetic Sword", level: 1, slot: "cosmetic weapon", dateAdded: Date.now() - 45000 },
+        { id: 17, name: "Bundle of Arrows", level: 5, slot: "ammunition", dateAdded: Date.now() - 3000 }
+    ];
+
+    // --- STATE MANAGEMENT ---
+    const blankState = { 
+        search: '', levels: [], slots: [], cosmetics: [], consumables: [],
+        minLevel: '', maxLevel: '', sort: 'newest'
+    };
+
+    let currentUIState = JSON.parse(JSON.stringify(blankState));
+    let savedFilters = {}; 
+    let activeFilterName = 'main';
+
+    // --- DOM ELEMENTS ---
+    const searchBar = document.getElementById('search-bar');
+    const clearBtn = document.getElementById('clear-search');
+    const minLevelInput = document.getElementById('min-level');
+    const maxLevelInput = document.getElementById('max-level');
+    const sortDropdown = document.getElementById('sort-dropdown');
+    const categoryDropdown = document.getElementById('category-dropdown');
+    const itemDisplay = document.getElementById('item-display');
+    const capacityCount = document.getElementById('capacity-count');
+    const savedFilterBtnsContainer = document.getElementById('saved-filter-buttons');
+    const saveFilterNameInput = document.getElementById('save-filter-name');
+    const saveFilterBtn = document.getElementById('save-filter-btn');
+
+    // --- INITIALIZATION ---
+    function init() {
+        updateCapacityCount();
+        setUIToState(blankState);
+        renderItems();
+        
+        searchBar.addEventListener('input', handleInputChange);
+        clearBtn.addEventListener('click', clearSearch);
+        
+        ['level-filters', 'slot-filters', 'cosmetic-filters', 'consumable-filters'].forEach(id => {
+            document.getElementById(id).addEventListener('change', handleInputChange);
+        });
+
+        minLevelInput.addEventListener('input', handleInputChange);
+        maxLevelInput.addEventListener('input', handleInputChange);
+        sortDropdown.addEventListener('change', handleInputChange);
+        
+        categoryDropdown.addEventListener('change', (e) => {
+            const val = e.target.value;
+            silentRemoveAll('slot-filters');
+            silentRemoveAll('cosmetic-filters');
+            silentRemoveAll('consumable-filters');
+            
+            if (val) {
+                const checkbox = document.querySelector(`input[value="${val}"]`);
+                if (checkbox) checkbox.checked = true;
+            }
+            handleInputChange();
+        });
+
+        saveFilterBtn.addEventListener('click', saveCurrentCriteria);
+
+        // Event Delegation for Saved Filters (Handles both Applying and Deleting)
+        savedFilterBtnsContainer.addEventListener('click', (e) => {
+            // 1. Check if the user clicked the X button
+            if (e.target.classList.contains('delete-filter-x')) {
+                e.stopPropagation(); // Prevent triggering the button click
+                const btn = e.target.closest('.saved-filter-btn');
+                if (btn) deleteFilter(btn.dataset.filter);
+                return;
+            }
+
+            // 2. Otherwise, apply the clicked filter
+            if (e.target.classList.contains('saved-filter-btn')) {
+                applyFilter(e.target.dataset.filter);
+            }
+        });
+    }
+
+    // --- CHEVRON TOGGLE LOGIC ---
+    function toggleFilter(contentId, chevronId) {
+        const content = document.getElementById(contentId);
+        const chevron = document.getElementById(chevronId);
+        
+        if (content.style.display === "block") {
+            content.style.display = "none";
+            chevron.style.transform = "rotate(0deg)";
+        } else {
+            content.style.display = "block";
+            chevron.style.transform = "rotate(90deg)";
+        }
+    }
+
+    // --- ADD ALL / REMOVE ALL ---
+    function addAll(containerId) {
+        document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => cb.checked = true);
+        handleInputChange();
+    }
+
+    function removeAll(containerId) {
+        document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => cb.checked = false);
+        handleInputChange();
+    }
+
+    function silentRemoveAll(containerId) {
+        document.querySelectorAll(`#${containerId} input[type="checkbox"]`).forEach(cb => cb.checked = false);
+    }
+
+    // --- HANDLERS & STATE SYNC ---
+    function handleInputChange() {
+        clearBtn.classList.toggle('visible', searchBar.value.length > 0);
+        updateStateFromUI();
+        renderItems();
+    }
+
+    function clearSearch() {
+        searchBar.value = '';
+        clearBtn.classList.remove('visible');
+        handleInputChange();
+    }
+
+    function updateStateFromUI() {
+        currentUIState.search = searchBar.value.toLowerCase();
+        currentUIState.sort = sortDropdown.value;
+        currentUIState.minLevel = minLevelInput.value;
+        currentUIState.maxLevel = maxLevelInput.value;
+        currentUIState.levels = getCheckedValues('level-filters');
+        currentUIState.slots = getCheckedValues('slot-filters');
+        currentUIState.cosmetics = getCheckedValues('cosmetic-filters');
+        currentUIState.consumables = getCheckedValues('consumable-filters');
+    }
+
+    function setUIToState(state) {
+        searchBar.value = state.search;
+        clearBtn.classList.toggle('visible', state.search.length > 0);
+        sortDropdown.value = state.sort;
+        minLevelInput.value = state.minLevel;
+        maxLevelInput.value = state.maxLevel;
+
+        setCheckedValues('level-filters', state.levels);
+        setCheckedValues('slot-filters', state.slots);
+        setCheckedValues('cosmetic-filters', state.cosmetics);
+        setCheckedValues('consumable-filters', state.consumables);
+
+        categoryDropdown.value = "";
+        currentUIState = JSON.parse(JSON.stringify(state));
+    }
+
+    function getCheckedValues(id) {
+        return Array.from(document.querySelectorAll(`#${id} input:checked`)).map(cb => cb.value);
+    }
+
+    function setCheckedValues(id, arr) {
+        document.querySelectorAll(`#${id} input`).forEach(cb => {
+            cb.checked = arr.includes(cb.value);
+        });
+    }
+
+    // --- FILTER APPLICATION ---
+    function applyFilter(name) {
+        activeFilterName = name;
+        if (name === 'main') {
+            setUIToState(blankState);
+        } else {
+            setUIToState(savedFilters[name] || blankState);
+        }
+        
+        // Update active states and handle the Delete 'X' visibility
+        document.querySelectorAll('.saved-filter-btn').forEach(btn => {
+            const filterName = btn.dataset.filter;
+            btn.classList.toggle('active', filterName === name);
+
+            let xBtn = btn.querySelector('.delete-filter-x');
+            
+            if (filterName === name && name !== 'main') {
+                // If active and not Main, ensure X exists and is visible
+                if (!xBtn) {
+                    xBtn = document.createElement('span');
+                    xBtn.className = 'delete-filter-x';
+                    xBtn.innerHTML = '✕';
+                    btn.appendChild(xBtn);
+                }
+                xBtn.style.display = 'inline';
+            } else {
+                // If not active, hide X if it exists
+                if (xBtn) xBtn.style.display = 'none';
+            }
+        });
+
+        renderItems();
+    }
+
+    // --- DELETE FILTER LOGIC ---
+    function deleteFilter(name) {
+        // 1. Remove from memory
+        delete savedFilters[name];
+
+        // 2. Remove button from DOM
+        const btnToRemove = document.querySelector(`.saved-filter-btn[data-filter="${name}"]`);
+        if (btnToRemove) btnToRemove.remove();
+
+        // 3. Fallback to Main
+        applyFilter('main');
+    }
+
+    // --- RENDERING ---
+    function renderItems() {
+        const state = currentUIState;
+        let filteredItems = [...bankItems];
+
+        if (state.search) {
+            filteredItems = filteredItems.filter(item => item.name.toLowerCase().includes(state.search));
+        }
+
+        if (state.levels.length > 0) {
+            filteredItems = filteredItems.filter(item => {
+                return state.levels.some(range => {
+                    const [min, max] = range.split('-').map(Number);
+                    return item.level >= min && item.level <= max;
+                });
+            });
+        }
+
+        const combinedSlots = [...state.slots, ...state.cosmetics, ...state.consumables];
+        if (combinedSlots.length > 0) {
+            filteredItems = filteredItems.filter(item => combinedSlots.includes(item.slot));
+        }
+
+        if (state.minLevel !== '') {
+            filteredItems = filteredItems.filter(item => item.level >= parseInt(state.minLevel));
+        }
+        if (state.maxLevel !== '') {
+            filteredItems = filteredItems.filter(item => item.level <= parseInt(state.maxLevel));
+        }
+
+        switch (state.sort) {
+            case 'newest': filteredItems.sort((a, b) => b.dateAdded - a.dateAdded); break;
+            case 'oldest': filteredItems.sort((a, b) => a.dateAdded - b.dateAdded); break;
+            case 'name-az': filteredItems.sort((a, b) => a.name.localeCompare(b.name)); break;
+            case 'name-za': filteredItems.sort((a, b) => b.name.localeCompare(a.name)); break;
+            case 'level-asc': filteredItems.sort((a, b) => a.level - b.level); break;
+            case 'level-desc': filteredItems.sort((a, b) => b.level - a.level); break;
+        }
+
+        if (filteredItems.length === 0) {
+            itemDisplay.innerHTML = '<div class="no-items">No items match the current filters.</div>';
+        } else {
+            itemDisplay.innerHTML = filteredItems.map(item => `
+                <div class="item-card">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-details">Lvl: ${item.level}<br>${item.slot.charAt(0).toUpperCase() + item.slot.slice(1)}</div>
+                </div>
+            `).join('');
+        }
+    }
+
+    function updateCapacityCount() {
+        capacityCount.innerText = bankItems.length;
+    }
+
+    // --- SAVING LOGIC ---
+    function saveCurrentCriteria() {
+        const name = saveFilterNameInput.value.trim();
+        if (!name) { alert("Please enter a name for the filter."); return; }
+        if (name.toLowerCase() === 'main') { alert("Cannot overwrite the Main filter."); return; }
+        if (savedFilters[name]) { alert("A filter with that name already exists."); return; }
+
+        savedFilters[name] = JSON.parse(JSON.stringify(currentUIState));
+
+        const btn = document.createElement('button');
+        btn.className = 'saved-filter-btn';
+        btn.dataset.filter = name;
+        
+        // Create a span for the name to keep it separate from the X
+        const nameSpan = document.createElement('span');
+        nameSpan.innerText = name;
+        btn.appendChild(nameSpan);
+        
+        savedFilterBtnsContainer.appendChild(btn);
+        
+        saveFilterNameInput.value = '';
+        applyFilter(name); // Switch to new filter (this also adds the X)
+    }
+
+    // Start the app
+    init();
+</script>
+</body>
+</html>
